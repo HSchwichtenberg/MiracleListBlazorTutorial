@@ -15,7 +15,7 @@ Autor: Dr. Holger Schwichtenberg, <a href="http://www.IT-Visions.de/">www.IT-Vis
 		Application Version: @System.Reflection.Assembly.GetExecutingAssembly()!.GetName()!.Version!.ToString()
 		<br />
 		@*Beispiel: Verwendung einer Variablen*@
-		.NET-Version: @DOTNETVersion
+		.NET-Version: @ClientFramework
 		<br />
 		ITVisions.Blazor-Version: @typeof(ITVisions.Blazor.BlazorUtil).Assembly.GetName().Version
 		<br />
@@ -36,7 +36,7 @@ Autor: Dr. Holger Schwichtenberg, <a href="http://www.IT-Visions.de/">www.IT-Vis
 </div>
 
 @code {
-	public string DOTNETVersion { get; set; } = "n/a";
+	public string ClientFramework { get; set; } = "n/a";
 	public string ServerAppVersion { get; set; } = "n/a";
 	public string ServerFramework { get; set; } = "n/a";
 	/// <summary>
@@ -44,13 +44,17 @@ Autor: Dr. Holger Schwichtenberg, <a href="http://www.IT-Visions.de/">www.IT-Vis
 	/// </summary>
 	protected override async Task OnInitializedAsync()
 	{
-		DOTNETVersion = " " + System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
+		ClientFramework = " " + System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
+		Util.Log("Client: " + ClientFramework); // Ausgabe in Browserkonsole mit Hilfsbibliothek ITVisions.Blazor -> funktioniert im Gegensatz zu Console.WriteLine auch bei Blazor Server :-)
 
 		// WebAPI aufrufen
-		var serverData = await proxy.AboutAsync();
+		List<string> serverData = await proxy.AboutAsync();
+
+		await Task.Delay(2000);
 		ServerAppVersion = serverData[6];
 		ServerFramework = serverData[8];
-		Util.Log(DOTNETVersion); // Ausgabe in Browserkonsole mit Hilfsbibliothek ITVisions.Blazor -> funktioniert im Gegensatz zu Console.WriteLine auch bei Blazor Server :-)
+
+		Util.Log("Server: " + ServerFramework); 
 	}
 
 	protected override void OnAfterRender(bool firstRender)
