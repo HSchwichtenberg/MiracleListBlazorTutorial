@@ -11,7 +11,7 @@ public enum Severity
  public enum Event
  {
   ClientCreated = 10, 
- 
+
   LoginOK = 20, LogginError = 30,
   TokenCheckOK = 30, TokenCheckError = 40,
   Call = 50
@@ -34,5 +34,4 @@ public enum Severity
   public string ClientDetails { get; set; }
  }
 
- 
 }

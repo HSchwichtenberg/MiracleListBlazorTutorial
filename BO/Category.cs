@@ -27,6 +27,6 @@ namespace BO
   public User User { get; set; }
   [Newtonsoft.Json.JsonIgnore] // Do not serialize 
   public int UserID { get; set; }
-  
+
  }
 }
