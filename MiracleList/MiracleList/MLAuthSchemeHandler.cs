@@ -1,10 +1,12 @@
-﻿using System.Security.Claims;
-using System.Text.Encodings.Web;
+﻿using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
 namespace Web;
 
+/// <summary>
+/// Diese Klasse ist nur für Static SSR Prerendering notwendig, um den Benutzer auf die /Login-Seite zu leiten
+/// </summary>
 public class MLAuthSchemeHandler : AuthenticationHandler<MLAuthSchemeOptions>
 {
  public MLAuthSchemeHandler(
@@ -12,7 +14,6 @@ public class MLAuthSchemeHandler : AuthenticationHandler<MLAuthSchemeOptions>
      ILoggerFactory logger,
      UrlEncoder encoder, IHttpContextAccessor httpContextAccessor) : base(options, logger, encoder)
  {
-
  }
 
  protected async override Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -24,4 +25,3 @@ public class MLAuthSchemeHandler : AuthenticationHandler<MLAuthSchemeOptions>
 public class MLAuthSchemeOptions : AuthenticationSchemeOptions
 {
 }
-
