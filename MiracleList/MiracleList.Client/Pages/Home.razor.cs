@@ -159,25 +159,27 @@ public partial class Home : IAsyncDisposable
  /// <summary>
  /// Ereignisbehandlung: neue Kategorie anlegen (per @bind:after)
  /// </summary>
- public async Task NewCatEvent()
+ public async Task NewCategoryEvent()
  {
   if (String.IsNullOrWhiteSpace(newCategoryName)) return;
-  if (await Execute("Anlegen der Kategorie", async () =>
+  bool ok = await Execute("Anlegen der Kategorie", async () =>
   {
    var newcategory = await proxy.CreateCategoryAsync(newCategoryName, Token);
    newCategoryName = "";
    this.Task = null;
    await ShowCategorySet();
    await ShowTaskSet(newcategory);
-  })) await SendCategoryListUpdate();
+  });
+  // Andere Anwendungsinstanzen nur informieren, wenn das Anlegen geklappt hat
+  if (ok) await SendCategoryListUpdate();
  }
 
  /// <summary>
- /// Alternative zu NewCatEvent: Keyup statt Keypress, da bei Keypress die Datenbindung noch nicht erfolgt ist
+ /// Alternative zu NewCategoryEvent: Keyup statt Keypress, da bei Keypress die Datenbindung noch nicht erfolgt ist
  /// </summary>
  public async Task NewCategory_Keyup(KeyboardEventArgs e)
  {
-  if (e.Key == "Enter") await NewCatEvent();
+  if (e.Key == "Enter") await NewCategoryEvent();
  }
 
  /// <summary>
@@ -187,7 +189,7 @@ public partial class Home : IAsyncDisposable
  public async Task NewTask_Keyup(KeyboardEventArgs e)
  {
   if (e.Key != "Enter" || String.IsNullOrWhiteSpace(newTaskTitle) || this.Category == null) return;
-  if (await Execute("Anlegen der Aufgabe", async () =>
+  bool ok = await Execute("Anlegen der Aufgabe", async () =>
   {
    var t = new BO.Task();
    t.TaskID = 0; // notwendig für Server, da der die ID vergibt
@@ -202,7 +204,9 @@ public partial class Home : IAsyncDisposable
    await proxy.CreateTaskAsync(t, Token);
    await ShowTaskSet(this.Category);
    this.newTaskTitle = "";
-  })) await SendTaskListUpdate(this.Category);
+  });
+  // Andere Anwendungsinstanzen nur informieren, wenn das Anlegen geklappt hat
+  if (ok) await SendTaskListUpdate(this.Category);
  }
 
  /// <summary>
@@ -248,7 +252,7 @@ public partial class Home : IAsyncDisposable
    ErrorMessage = "Rückfrage nicht möglich: " + ex.Message;
    return;
   }
-  if (await Execute("Löschen der Kategorie", async () =>
+  bool ok = await Execute("Löschen der Kategorie", async () =>
   {
    await proxy.DeleteCategoryAsync(c.CategoryID, Token);
    this.Task = null;
@@ -256,7 +260,9 @@ public partial class Home : IAsyncDisposable
    this.TaskSet = new();
    await ShowCategorySet();
    if (this.CategorySet!.Count > 0) await ShowTaskSet(CategorySet[0]);
-  })) await SendCategoryListUpdate();
+  });
+  // Andere Anwendungsinstanzen nur informieren, wenn das Löschen geklappt hat
+  if (ok) await SendCategoryListUpdate();
  }
 
  /// <summary>
@@ -285,12 +291,14 @@ public partial class Home : IAsyncDisposable
  public async Task ConfirmRemoveTask(bool confirmed, int taskID)
  {
   if (!confirmed) return;
-  if (await Execute("Löschen der Aufgabe", async () =>
+  bool ok = await Execute("Löschen der Aufgabe", async () =>
   {
    await proxy.DeleteTaskAsync(taskID, Token);
    if (this.Task?.TaskID == taskID) this.Task = null;
    await ShowTaskSet(this.Category);
-  })) await SendTaskListUpdate(this.Category);
+  });
+  // Andere Anwendungsinstanzen nur informieren, wenn das Löschen geklappt hat
+  if (ok) await SendTaskListUpdate(this.Category);
   // Aufruf kam aus JavaScript, nicht aus einem Blazor-Ereignis: Rendering selbst anstoßen
   await InvokeAsync(StateHasChanged);
  }
