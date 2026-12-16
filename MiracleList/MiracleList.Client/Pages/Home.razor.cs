@@ -1,7 +1,10 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using Blazored.Toast.Services;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.JSInterop;
+using MiracleList_Backend.Hubs;
 using MiracleListAPI;
 
 namespace MiracleList.Client.Pages;
@@ -17,6 +20,8 @@ public partial class Home : IAsyncDisposable
  public MiracleListProxy proxy { get; set; } = null!;
  [Inject]
  IJSRuntime js { get; set; } = null!;
+ [Inject]
+ IToastService toastService { get; set; } = null!;
 
  string? Token => (am as AuthenticationManager)?.Token;
 
@@ -131,6 +136,7 @@ public partial class Home : IAsyncDisposable
   {
    await Execute("Laden der Aufgaben", () => ShowTaskSet(this.Category));
   }
+  else await SendTaskListUpdate(this.Category); // andere Anwendungsinstanzen informieren
   this.Task = null;
   this.UIShouldRender = true;
  }
@@ -156,14 +162,14 @@ public partial class Home : IAsyncDisposable
  public async Task NewCatEvent()
  {
   if (String.IsNullOrWhiteSpace(newCategoryName)) return;
-  await Execute("Anlegen der Kategorie", async () =>
+  if (await Execute("Anlegen der Kategorie", async () =>
   {
    var newcategory = await proxy.CreateCategoryAsync(newCategoryName, Token);
    newCategoryName = "";
    this.Task = null;
    await ShowCategorySet();
    await ShowTaskSet(newcategory);
-  });
+  })) await SendCategoryListUpdate();
  }
 
  /// <summary>
@@ -181,7 +187,7 @@ public partial class Home : IAsyncDisposable
  public async Task NewTask_Keyup(KeyboardEventArgs e)
  {
   if (e.Key != "Enter" || String.IsNullOrWhiteSpace(newTaskTitle) || this.Category == null) return;
-  await Execute("Anlegen der Aufgabe", async () =>
+  if (await Execute("Anlegen der Aufgabe", async () =>
   {
    var t = new BO.Task();
    t.TaskID = 0; // notwendig für Server, da der die ID vergibt
@@ -196,7 +202,7 @@ public partial class Home : IAsyncDisposable
    await proxy.CreateTaskAsync(t, Token);
    await ShowTaskSet(this.Category);
    this.newTaskTitle = "";
-  });
+  })) await SendTaskListUpdate(this.Category);
  }
 
  /// <summary>
@@ -208,7 +214,11 @@ public partial class Home : IAsyncDisposable
   {
    t.Done = !t.Done; // Anzeige zurücksetzen, da nicht gespeichert
   }
-  else Util.Log("Done Changed: " + t.Done);
+  else
+  {
+   Util.Log("Done Changed: " + t.Done);
+   await SendTaskListUpdate(this.Category);
+  }
  }
  #endregion
 
@@ -238,7 +248,7 @@ public partial class Home : IAsyncDisposable
    ErrorMessage = "Rückfrage nicht möglich: " + ex.Message;
    return;
   }
-  await Execute("Löschen der Kategorie", async () =>
+  if (await Execute("Löschen der Kategorie", async () =>
   {
    await proxy.DeleteCategoryAsync(c.CategoryID, Token);
    this.Task = null;
@@ -246,7 +256,7 @@ public partial class Home : IAsyncDisposable
    this.TaskSet = new();
    await ShowCategorySet();
    if (this.CategorySet!.Count > 0) await ShowTaskSet(CategorySet[0]);
-  });
+  })) await SendCategoryListUpdate();
  }
 
  /// <summary>
@@ -275,21 +285,22 @@ public partial class Home : IAsyncDisposable
  public async Task ConfirmRemoveTask(bool confirmed, int taskID)
  {
   if (!confirmed) return;
-  await Execute("Löschen der Aufgabe", async () =>
+  if (await Execute("Löschen der Aufgabe", async () =>
   {
    await proxy.DeleteTaskAsync(taskID, Token);
    if (this.Task?.TaskID == taskID) this.Task = null;
    await ShowTaskSet(this.Category);
-  });
+  })) await SendTaskListUpdate(this.Category);
   // Aufruf kam aus JavaScript, nicht aus einem Blazor-Ereignis: Rendering selbst anstoßen
   await InvokeAsync(StateHasChanged);
  }
 
  /// <summary>
- /// Gibt die JavaScript-Objektreferenzen frei
+ /// Gibt die SignalR-Verbindung und die JavaScript-Objektreferenzen frei
  /// </summary>
  public async ValueTask DisposeAsync()
  {
+  await DisconnectHub();
   dotnetObj?.Dispose();
   if (jsUtil != null)
   {
@@ -302,6 +313,143 @@ public partial class Home : IAsyncDisposable
     // Verbindung zum Browser besteht nicht mehr (Blazor Server): nichts zu tun
    }
   }
+ }
+ #endregion
+
+ #region Bidirektionale Kommunikation mit ASP.NET Core SignalR (Sprint 5)
+ HubConnection? hubConnection;
+
+ /// <summary>
+ /// Lebenszyklusereignis: Verbindung zum SignalR-Hub erst im interaktiven Modus aufbauen (nicht beim Prerendering)
+ /// </summary>
+ protected override async Task OnAfterRenderAsync(bool firstRender)
+ {
+  if (firstRender) await ConnectHub();
+ }
+
+ /// <summary>
+ /// Baut die Verbindung zum typisierten Hub MLHubV3 auf und registriert die Reaktionen auf eingehende Nachrichten
+ /// </summary>
+ async Task ConnectHub()
+ {
+  if (hubConnection != null || String.IsNullOrEmpty(Token)) return;
+  var hubURL = new Uri(new Uri(proxy.BaseUrl), "MLHubV3");
+  try
+  {
+   Util.Log("SignalR: Verbinde mit " + hubURL);
+   var connection = new HubConnectionBuilder()
+       .WithUrl(hubURL)
+       .WithAutomaticReconnect()
+       .Build();
+   hubConnection = connection;
+
+   // --- eingehende Nachrichten: kommen im Hintergrund an, daher per InvokeAsync() in den Kontext des Renderers wechseln
+   connection.On<string>(nameof(IMLHubV3.CategoryListUpdate), (connectionID) => InvokeAsync(() => OnCategoryListUpdate(connectionID)));
+   connection.On<string, BO.Category>(nameof(IMLHubV3.TaskListUpdate), (connectionID, changedCategory) => InvokeAsync(() => OnTaskListUpdate(connectionID, changedCategory)));
+
+   // Nach automatischem Wiederverbinden gibt es eine neue Connection-ID: erneut für die Gruppe des Benutzers registrieren
+   connection.Reconnected += async (connectionID) => await connection.SendAsync(nameof(IMLHubV3.Register), Token);
+
+   // Verbindung zum SignalR-Hub starten und für Benachrichtigungen registrieren
+   await connection.StartAsync();
+   await connection.SendAsync(nameof(IMLHubV3.Register), Token);
+   Util.Log("SignalR: Verbunden, Connection-ID " + connection.ConnectionId);
+  }
+  catch (Exception ex)
+  {
+   // Anwendung bleibt nutzbar, nur ohne Aktualisierung aus anderen Anwendungsinstanzen
+   Util.Warn("SignalR: Verbindung zu " + hubURL + " nicht möglich: " + ex.Message);
+   toastService.ShowWarning("Keine Verbindung zum SignalR-Hub: Änderungen in anderen Anwendungsinstanzen werden nicht automatisch angezeigt. (" + ex.Message + ")");
+  }
+ }
+
+ /// <summary>
+ /// Eingehende Nachricht: Kategorieliste wurde in einer anderen Anwendungsinstanz geändert
+ /// </summary>
+ async Task OnCategoryListUpdate(string connectionID)
+ {
+  if (hubConnection?.ConnectionId == connectionID) return; // eigene Änderung (zusätzliche Absicherung, MLHubV3 sendet nur an die anderen)
+  toastService.ShowSuccess("Die Kategorieliste wurde in einer anderen Anwendungsinstanz geändert.");
+  await Execute("Aktualisieren der Kategorien", async () =>
+  {
+   await ShowCategorySet();
+   // Die angezeigte Kategorie wurde ggf. in der anderen Anwendungsinstanz gelöscht
+   if (this.Category == null || !this.CategorySet!.Any(c => c.CategoryID == this.Category.CategoryID))
+   {
+    this.Task = null;
+    this.Category = null;
+    this.TaskSet = new();
+    if (this.CategorySet!.Count > 0) await ShowTaskSet(CategorySet[0]);
+   }
+  });
+  StateHasChanged();
+ }
+
+ /// <summary>
+ /// Eingehende Nachricht: Aufgaben einer Kategorie wurden in einer anderen Anwendungsinstanz geändert
+ /// </summary>
+ async Task OnTaskListUpdate(string connectionID, BO.Category changedCategory)
+ {
+  if (hubConnection?.ConnectionId == connectionID) return; // eigene Änderung (zusätzliche Absicherung)
+  string s = $"Die Aufgaben der Kategorie #{changedCategory.CategoryID} \"{changedCategory.Name}\" wurden in einer anderen Anwendungsinstanz geändert.";
+  // Neu laden nur, wenn gerade die gleiche Kategorie angezeigt wird
+  if (changedCategory.CategoryID != this.Category?.CategoryID)
+  {
+   toastService.ShowInfo(s);
+   return;
+  }
+  toastService.ShowSuccess(s);
+  await Execute("Aktualisieren der Aufgaben", async () =>
+  {
+   await ShowTaskSet(this.Category);
+   // Die bearbeitete Aufgabe wurde ggf. in der anderen Anwendungsinstanz gelöscht
+   if (this.Task != null && !this.TaskSet!.Any(t => t.TaskID == this.Task.TaskID)) this.Task = null;
+  });
+  StateHasChanged();
+ }
+
+ /// <summary>
+ /// Informiert die anderen Anwendungsinstanzen des Benutzers, dass sich die Kategorieliste geändert hat
+ /// </summary>
+ Task SendCategoryListUpdate() => SendToHub(nameof(IMLHubV3.CategoryListUpdate), Token);
+
+ /// <summary>
+ /// Informiert die anderen Anwendungsinstanzen des Benutzers, dass sich die Aufgaben einer Kategorie geändert haben
+ /// </summary>
+ Task SendTaskListUpdate(BO.Category? c) => c == null ? System.Threading.Tasks.Task.CompletedTask : SendToHub(nameof(IMLHubV3.TaskListUpdate), Token, c);
+
+ /// <summary>
+ /// Sendet eine Nachricht an den Hub. Fehler verhindern nicht die eigentliche Datenänderung, daher nur Warnung.
+ /// </summary>
+ async Task SendToHub(string methodName, params object?[] args)
+ {
+  if (hubConnection?.State != HubConnectionState.Connected) return;
+  try
+  {
+   await hubConnection.SendCoreAsync(methodName, args);
+  }
+  catch (Exception ex)
+  {
+   Util.Warn("SignalR: " + methodName + " nicht möglich: " + ex.Message);
+   toastService.ShowWarning("Andere Anwendungsinstanzen konnten nicht über die Änderung informiert werden: " + ex.Message);
+  }
+ }
+
+ /// <summary>
+ /// Beendet die Verbindung zum SignalR-Hub
+ /// </summary>
+ async Task DisconnectHub()
+ {
+  if (hubConnection == null) return;
+  try
+  {
+   await hubConnection.DisposeAsync();
+  }
+  catch (Exception ex)
+  {
+   Util.Warn("SignalR: Beenden der Verbindung fehlgeschlagen: " + ex.Message);
+  }
+  hubConnection = null;
  }
  #endregion
 }

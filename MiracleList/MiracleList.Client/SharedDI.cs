@@ -1,4 +1,5 @@
-﻿using ITVisions.Blazor;
+﻿using Blazored.Toast;
+using ITVisions.Blazor;
 using Microsoft.AspNetCore.Components.Authorization;
 using MiracleListAPI;
 
@@ -18,6 +19,7 @@ public class SharedDI
 
   // weitere Services
   //services.AddScoped<AuthenticationManager>();
+  services.AddBlazoredToast(); // Toast-Benachrichtigungen (Sprint 5)
 
   #region DI Authentifizierungsdienste
   services.AddOptions(); // notwendig für AuthenticationStateProvider
