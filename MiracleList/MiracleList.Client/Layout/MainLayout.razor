@@ -9,7 +9,11 @@
  </span>
  <!--  Anzeige dieses Blocks oben nur auf großen Displays -->
  <span class="col-xs-6 col-lg-9 col-sm-7 col-md-8 hidden-xs" style="margin-top:3px">
-  @((MarkupString)status)
+@*   @((MarkupString)status) *@
+  <AuthorizeView>
+   <Authorized>Benutzer: @context.User.Identity.Name</Authorized>
+   <NotAuthorized>nicht angemeldet</NotAuthorized>
+  </AuthorizeView>
  </span>
  <span class="col-xs-1">
 
@@ -34,11 +38,11 @@
 <div class="row">
  <span class="col-xs-12 hidden-sm hidden-md hidden-lg">
   <hr />
-  @((MarkupString)status)<br />
- @*  <AuthorizeView>
+@*   @((MarkupString)status)<br /> *@
+  <AuthorizeView>
    <Authorized>Benutzer: @context.User.Identity.Name</Authorized>
    <NotAuthorized>nicht angemeldet</NotAuthorized>
-  </AuthorizeView> *@
+  </AuthorizeView>
  </span>
 </div>
 
