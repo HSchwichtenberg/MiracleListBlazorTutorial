@@ -10,12 +10,10 @@ namespace MiracleList.Client;
 public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : AuthenticationStateProvider
 {
  private const string clientID = "TODO"; // https://miraclelistbackend.azurewebsites.net/clientid
- public const string COOKIENAME = "MLToken"; 
-
- public string? Token => CurrentLoginInfo?.Token;
+ public const string COOKIENAME = "MLToken";
 
  public LoginInfo? CurrentLoginInfo { get; set; } = null;
-
+ public string? Token => CurrentLoginInfo?.Token;
  private bool cookieChecked = false;
 
  public async Task<bool> Login(string username, string password)
