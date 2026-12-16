@@ -9,7 +9,7 @@ namespace MiracleList.Client;
 // Primärkonstruktorparameter werden per DI befüllt!!!
 public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : AuthenticationStateProvider
 {
- private const string clientID = "TODO"; // https://miraclelistbackend.azurewebsites.net/clientid
+ private const string IHRE_CLIENT_ID = "TODO"; // https://miraclelistbackend.azurewebsites.net/clientid
  public const string COOKIENAME = "MLToken";
 
  public LoginInfo? CurrentLoginInfo { get; set; } = null;
@@ -19,7 +19,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
  public async Task<bool> Login(string username, string password)
  {
   var loginInfo = new LoginInfo();
-  loginInfo.ClientID = clientID;
+  loginInfo.ClientID = IHRE_CLIENT_ID;
   loginInfo.Username = username;
   loginInfo.Password = password;
   return await LoginInternal(loginInfo);
@@ -32,7 +32,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
  public async Task<bool> Login()
  {
   var loginInfo = new LoginInfo();
-  loginInfo.ClientID = clientID;
+  loginInfo.ClientID = IHRE_CLIENT_ID;
   loginInfo.Username = "Maxi@Mustermann.de";
   loginInfo.Password = "geheim";
   return await LoginInternal(loginInfo);
@@ -127,7 +127,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
     cookieChecked = true;
     // Anmeldung mit vorhandenem Token über denselben Weg wie beim normalen Login,
     // damit auch this.Token gesetzt wird (sonst 401 beim Backend) und Fehler abgefangen werden
-    var li = new LoginInfo() { Token = cookie, ClientID = clientID };
+    var li = new LoginInfo() { Token = cookie, ClientID = IHRE_CLIENT_ID };
     util.Log("GetAuthenticationStateAsync: Login mit Cookie = " + cookie);
     await LoginInternal(li);
    }
