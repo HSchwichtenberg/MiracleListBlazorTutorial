@@ -38,10 +38,26 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
   return await LoginInternal(loginInfo);
  }
 
+ /// <summary>
+ /// Meldet den Benutzer im Backend (/Logoff) ab und entfernt das Token-Cookie
+ /// </summary>
  public async Task Logout()
  {
   util.Log("Logout");
+  var token = this.Token;
   CurrentLoginInfo = null;
+  if (!String.IsNullOrEmpty(token))
+  {
+   try
+   {
+    await proxy.LogoffAsync(token);
+   }
+   catch (Exception ex)
+   {
+    // Abmeldung lokal trotzdem durchführen, auch wenn das Backend nicht erreichbar ist
+    util.Warn("Abmeldung im Backend nicht möglich: " + ex.Message);
+   }
+  }
   await util.RemoveCookie(COOKIENAME);
   Notify();
  }

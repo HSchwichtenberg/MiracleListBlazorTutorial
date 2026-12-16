@@ -1,4 +1,4 @@
-using System.Net;
+Ôªøusing System.Net;
 using ITVisions;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using MiracleList.Client;
@@ -16,7 +16,7 @@ builder.Services.AddRazorComponents()
 
 #region Authentifizierung und Autorisierung nutzen
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddAuthentication().AddScheme<MLAuthSchemeOptions, MLAuthSchemeHandler>("ML", opts => { }); // notwendig, damit bei Static SSR Prerendering Zugriffe auf Unterseiten zum Fehler 401 f¸hren, der dann auf /login umgeleitet wird
+builder.Services.AddAuthentication().AddScheme<MLAuthSchemeOptions, MLAuthSchemeHandler>("ML", opts => { }); // notwendig, damit bei Static SSR Prerendering Zugriffe auf Unterseiten zum Fehler 401 f√ºhren, der dann auf /login umgeleitet wird
 #endregion
 
 SharedDI.AddServices(builder.Services);
@@ -35,7 +35,7 @@ else
  app.UseHsts();
 }
 
-// Reihenfolge wichtig: Diese Middleware muss VOR der 401-Umleitung registriert werden (= weiter auﬂen),
+// Reihenfolge wichtig: Diese Middleware muss VOR der 401-Umleitung registriert werden (= weiter au√üen),
 // sonst behandelt sie den 401 zuerst und zeigt /not-found statt auf /Login umzuleiten.
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true); // Neu in .NET 10.0
 
