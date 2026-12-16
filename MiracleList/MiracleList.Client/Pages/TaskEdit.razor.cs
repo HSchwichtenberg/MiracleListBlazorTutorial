@@ -21,7 +21,7 @@ public partial class TaskEdit(AuthenticationStateProvider am, MiracleListProxy p
  /// Ereignis, wenn die Bearbeitung beendet ist. True = gespeichert, False = Cancel
  /// </summary>
  [Parameter]
- public EventCallback<bool> TaskHasChanged { get; set; }
+ public EventCallback<bool> OnTaskChanged { get; set; }
 
  /// <summary>
  /// Ereignis, wenn ein Feld verlassen wurde: Die aufrufende Komponente soll sich neu rendern
@@ -73,7 +73,7 @@ public partial class TaskEdit(AuthenticationStateProvider am, MiracleListProxy p
   {
    await proxy.ChangeTaskAsync(this.Task, (am as AuthenticationManager)?.Token);
    closing = true;
-   await TaskHasChanged.InvokeAsync(true);
+   await OnTaskChanged.InvokeAsync(true);
   }
   catch (Exception ex)
   {
@@ -92,7 +92,7 @@ public partial class TaskEdit(AuthenticationStateProvider am, MiracleListProxy p
  {
   closing = true;
   cancelPending = false;
-  await TaskHasChanged.InvokeAsync(false);
+  await OnTaskChanged.InvokeAsync(false);
  }
 
  /// <summary>
