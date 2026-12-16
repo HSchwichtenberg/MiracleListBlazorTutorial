@@ -23,12 +23,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ProjectPackages", "ProjectPackages", "{F61C7777-49BD-4E94-BE82-F46119A6E3E2}"
 	ProjectSection(SolutionItems) = preProject
-<<<<<<< HEAD
 		ProjectPackages\ITVisions.Blazor.10.2.2.nupkg = ProjectPackages\ITVisions.Blazor.10.2.2.nupkg
-=======
-		ProjectPackages\ITVisions.Blazor.10.2.1.nupkg = ProjectPackages\ITVisions.Blazor.10.2.1.nupkg
-		ProjectPackages\ITVisions.EFCoreUtil.10.3.5.nupkg = ProjectPackages\ITVisions.EFCoreUtil.10.3.5.nupkg
->>>>>>> c7c2969de3c70cc9ad9f177569aec88ef62db88c
 		ProjectPackages\ITVisions.Util.10.13.7.nupkg = ProjectPackages\ITVisions.Util.10.13.7.nupkg
 	EndProjectSection
 EndProject
