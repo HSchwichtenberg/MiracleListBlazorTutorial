@@ -119,7 +119,6 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
    catch (InvalidOperationException ex) when (ex.Message.Contains("JavaScript interop calls cannot be issued at this time."))
    {
     // Für Prerendering: Im AuthenticationStateProvider gibt es keinen direkten RendererInfo-Schalter. Daher Exception einfach ignorieren, wenn kein Cookie verfügbar ist.
-
    }
 
    if (cookie.IsNotNullOrEmpty())
