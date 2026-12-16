@@ -1,41 +1,114 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.JSInterop;
 using MiracleListAPI;
 
-namespace MiracleList.Client.Pages
+namespace MiracleList.Client.Pages;
+
+/// <summary>
+/// Bearbeitungsformular für eine Aufgabe
+/// </summary>
+public partial class TaskEdit(AuthenticationManager am, MiracleListProxy proxy, IJSRuntime js)
 {
- public partial class TaskEdit(AuthenticationManager am, MiracleListProxy proxy)
+ /// <summary>
+ /// Zu bearbeitende Aufgabe
+ /// </summary>
+ [Parameter]
+ public BO.Task? Task { get; set; }
+
+ /// <summary>
+ /// Ereignis, wenn die Bearbeitung beendet ist. True = gespeichert, False = Cancel
+ /// </summary>
+ [Parameter]
+ public EventCallback<bool> TaskHasChanged { get; set; }
+
+ /// <summary>
+ /// Ereignis, wenn ein Feld verlassen wurde: Die aufrufende Komponente soll sich neu rendern
+ /// </summary>
+ [Parameter]
+ public EventCallback OnUIUpdate { get; set; }
+
+ public string ErrorMessage { get; set; } = "";
+ public bool IsBusy { get; set; }
+
+ // true, sobald die Maustaste auf "Cancel" gedrückt wurde
+ bool cancelPending = false;
+ // true, wenn die Bearbeitung regulär beendet wird (dann keine Rückfrage beim Navigieren)
+ bool closing = false;
+ int? currentTaskID;
+
+ /// <summary>
+ /// Lebenszyklusereignis: Zustand zurücksetzen, wenn eine andere Aufgabe übergeben wird
+ /// </summary>
+ protected override void OnParametersSet()
  {
-  /// <summary>
-  /// Zu bearbeitende Aufgabe
-  /// </summary>
-  [Parameter]
-  public BO.Task Task { get; set; }
-
-  /// <summary>
-  /// Ereignis, wenn Aufgabe sich ge�ndert hat. 
-  /// True = Gespeichert. False = Cancel
-  /// </summary>
-  [Parameter]
-  public EventCallback<bool> TaskHasChanged { get; set; }
-
-  protected override async System.Threading.Tasks.Task OnInitializedAsync()
+  if (Task?.TaskID != currentTaskID)
   {
+   currentTaskID = Task?.TaskID;
+   cancelPending = false;
+   closing = false;
+   ErrorMessage = "";
   }
+ }
 
-  // wenn Parameter gesetzt wird
-  protected async override void OnParametersSet()
-  {
-  }
+ /// <summary>
+ /// Wird nach dem Verlassen eines Feldes aufgerufen und aktualisiert die Aufgabenliste in der aufrufenden Komponente
+ /// </summary>
+ async Task UIUpdate()
+ {
+  if (cancelPending) return; // Benutzer bricht gerade ab: geänderten Wert nicht mehr in der Liste zeigen
+  await OnUIUpdate.InvokeAsync();
+ }
 
-  protected async void Save()
+ /// <summary>
+ /// Speichert die Änderungen im Backend
+ /// </summary>
+ protected async Task Save()
+ {
+  if (Task == null) return;
+  IsBusy = true;
+  ErrorMessage = "";
+  try
   {
    await proxy.ChangeTaskAsync(this.Task, am.Token);
+   closing = true;
    await TaskHasChanged.InvokeAsync(true);
   }
-
-  protected async void Cancel()
+  catch (Exception ex)
   {
-   await TaskHasChanged.InvokeAsync(false);
+   ErrorMessage = "Speichern nicht möglich: " + ex.Message;
   }
- } // end class TaskEdit
+  finally
+  {
+   IsBusy = false;
+  }
+ }
+
+ /// <summary>
+ /// Verwirft die Änderungen (die aufrufende Komponente lädt die Aufgaben neu)
+ /// </summary>
+ protected async Task Cancel()
+ {
+  closing = true;
+  cancelPending = false;
+  await TaskHasChanged.InvokeAsync(false);
+ }
+
+ /// <summary>
+ /// Rückfrage vor einer Navigation innerhalb der Anwendung, solange das Formular geöffnet ist
+ /// </summary>
+ async Task OnBeforeInternalNavigation(LocationChangingContext context)
+ {
+  if (closing || Task == null) return;
+  bool leave;
+  try
+  {
+   leave = await js.InvokeAsync<bool>("confirm", "Die Aufgabe ist noch in Bearbeitung. Seite trotzdem verlassen? Nicht gespeicherte Änderungen gehen verloren.");
+  }
+  catch (JSException)
+  {
+   leave = true; // ohne Rückfragemöglichkeit Navigation nicht blockieren
+  }
+  if (!leave) context.PreventNavigation();
+ }
 }

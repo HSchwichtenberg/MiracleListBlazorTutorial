@@ -1,22 +1,30 @@
-﻿@if (this.Task != null)
+﻿@* Navigation verhindern, solange das Formular geöffnet ist (intern per Rückfrage, extern per Browser-Dialog) *@
+<NavigationLock ConfirmExternalNavigation="true" OnBeforeInternalNavigation="OnBeforeInternalNavigation" />
+
+@if (this.Task != null)
 {
  <div style="padding: 0">
   <div>
    <h4>Task @Task.Title</h4>
+   @if (!String.IsNullOrEmpty(ErrorMessage))
+   {
+    <div class="alert alert-danger" role="alert">@ErrorMessage</div>
+   }
    <EditForm Model="this.Task" OnValidSubmit="Save">
     <DataAnnotationsValidator>
     </DataAnnotationsValidator>
     <ValidationSummary style="color:darkred"></ValidationSummary>
     <!--Schaltflächen-->
-    <button type="submit" title="Änderungen speichern"
+    <button type="submit" title="Änderungen speichern" disabled="@IsBusy"
             class="btn btn-success">
      <span class="glyphicon  glyphicon-floppy-save"></span> <span class="hidden-xs" i18n>Save</span>
     </button>
-    <button type="button" title="Änderungen verwerfen" @onclick="Cancel" class="btn btn-warning"><span class="glyphicon glyphicon-remove"></span> <span class="hidden-xs" i18n>Cancel</span></button>
+    @* onmousedown kommt vor dem change-Ereignis des gerade verlassenen Feldes: so wird kein UI-Update mehr ausgelöst (kein Flackern) *@
+    <button type="button" title="Änderungen verwerfen" @onmousedown="() => cancelPending = true" @onclick="Cancel" class="btn btn-warning"><span class="glyphicon glyphicon-remove"></span> <span class="hidden-xs" i18n>Cancel</span></button>
     <!--Titel-->
     <div class="form-group">
      <label for="tasktitle">Titel</label>
-     <InputText id="tasktitle" name="tasktitle" type="text" @bind-Value="Task.Title" required class="form-control" />
+     <InputText id="tasktitle" name="tasktitle" type="text" @bind-Value="Task.Title" @bind-Value:after="UIUpdate" required class="form-control" />
     </div>
     <div class="row">
      <!--Wichtigkeit-->
@@ -33,21 +41,21 @@
      </span>
      <!--Aufwand-->
      <span class="col-xs-3" style="padding-left: 2px; padding-right: 2px">
-      <label for="taskeffort " i18n>Effort</label>
+      <label for="taskeffort" i18n>Effort</label>
       <InputNumber id="taskeffort" name="taskeffort" @bind-Value="Task.Effort" class="form-control" />
      </span>
      <!--Fälligkeit-->
      <span class="col-xs-6" style="padding-left: 2px; ">
       <div class="form-group">
-       <label for="taskDue" i18n>Due</label>
-       <InputDate id="taskdue" name="taskdue" @bind-Value="Task.Due" class="form-control" />
+       <label for="taskdue" i18n>Due</label>
+       <InputDate id="taskdue" name="taskdue" @bind-Value="Task.Due" @bind-Value:after="UIUpdate" class="form-control" />
       </div>
      </span>
     </div>  <!--Ende row-->
     <!--Notiz-->
-    <div class="form-group ">
+    <div class="form-group">
      <label for="tasknote" i18n>Note</label>
-     <InputText id="tasknote" name="tasknote " rows="5" @bind-Value="Task.Note" class="form-control "></InputText>
+     <InputTextArea id="tasknote" name="tasknote" rows="5" @bind-Value="Task.Note" class="form-control"></InputTextArea>
     </div>
    </EditForm>
   </div>
