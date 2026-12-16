@@ -21,12 +21,21 @@
 <button class="btn btn-default" @onclick="StartLogin">Login</button>
 
 @code {
-	public string Username { get; set; }
-	public string Password { get; set; }
+	public string Username { get; set; } = "";
+	public string Password { get; set; } = "";
+
+	[CascadingParameter] 
+	Task<AuthenticationState>? authenticationStateTask { get; set; }
+
+	protected override async Task OnParametersSetAsync()
+	{
+		var user = (await authenticationStateTask).User.Identity!.Name;
+		if (user.IsNotNullOrEmpty())	nav.NavigateTo("/main");
+	}
 
 	private async Task StartLogin(MouseEventArgs args)
 	{
-		var ok =	await (am as AuthenticationManager).Login(Username, Password);
+		var ok =	await (am as AuthenticationManager)!.Login(Username, Password);
 		if (ok) nav.NavigateTo("/main");
 		else await js.InvokeVoidAsync("alert", "Du kommst hier nicht rein!");
 	}

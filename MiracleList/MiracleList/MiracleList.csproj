@@ -13,8 +13,5 @@
  </ItemGroup>
 
  <!--Spezielle Ordner-->
- <ItemGroup>
-  <Folder Include="wwwroot\" />
- </ItemGroup>
 
 </Project>
