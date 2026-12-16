@@ -109,7 +109,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
    var identity = new ClaimsIdentity(new[]
    {
     new Claim("Backend", proxy.BaseUrl),
-    new Claim("ClaimTypes.Sid", this.CurrentLoginInfo.Token), // use SID claim for token
+    new Claim(ClaimTypes.Sid, this.CurrentLoginInfo.Token), // use SID claim for token
     new Claim(ClaimTypes.Name, this.CurrentLoginInfo.Username),
     }, authType);
 
