@@ -35,6 +35,10 @@ else
  app.UseHsts();
 }
 
+// Reihenfolge wichtig: Diese Middleware muss VOR der 401-Umleitung registriert werden (= weiter außen),
+// sonst behandelt sie den 401 zuerst und zeigt /not-found statt auf /Login umzuleiten.
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true); // Neu in .NET 10.0
+
 #region Authentifizierung und Autorisierung nutzen
 // Bei Static SSR: Umleiten von 401-Fehler auf die /Login-Seite
 app.UseStatusCodePages(async context =>
@@ -51,7 +55,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 #endregion
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true); // Neu in .NET 10.0
 app.UseHttpsRedirection();
 
 app.MapStaticAssets();

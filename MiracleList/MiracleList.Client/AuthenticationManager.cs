@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using ITVisions;
 using ITVisions.Blazor;
 using Microsoft.AspNetCore.Components.Authorization;
 using MiracleListAPI;
@@ -9,10 +10,13 @@ namespace MiracleList.Client;
 public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : AuthenticationStateProvider
 {
  private const string clientID = "TODO"; // https://miraclelistbackend.azurewebsites.net/clientid
+ public const string COOKIENAME = "MLToken"; 
 
- public string? Token { get; set; }
+ public string? Token => CurrentLoginInfo?.Token;
 
  public LoginInfo? CurrentLoginInfo { get; set; } = null;
+
+ private bool cookieChecked = false;
 
  public async Task<bool> Login(string username, string password)
  {
@@ -36,6 +40,14 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
   return await LoginInternal(loginInfo);
  }
 
+ public async Task Logout()
+ {
+  util.Log("Logout");
+  CurrentLoginInfo = null;
+  await util.RemoveCookie(COOKIENAME);
+  Notify();
+ }
+
  private async Task<bool> LoginInternal(LoginInfo loginInfo)
  {
   if (loginInfo.ClientID == "TODO")
@@ -52,7 +64,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
    {
     // erfolgreich
     util.Log("Anmeldung ok. Token = " + CurrentLoginInfo.Token);
-    this.Token = CurrentLoginInfo.Token;
+    await util.SetCookie(COOKIENAME, this.Token, true); 
     Notify();
     return true;
    }
@@ -60,7 +72,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
    {
     // nicht erfolgreich
     util.Warn("Anmeldung nicht ok " + CurrentLoginInfo?.Message);
-    this.Token = "";
+    this.CurrentLoginInfo = null;
     Notify();
     return false;
    }
@@ -68,7 +80,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
   catch (Exception ex)
   {
    util.Warn("Anmeldung nicht möglich " + ex.Message);
-   this.Token = "";
+   this.CurrentLoginInfo = null;
    Notify();
    return false;
   }
@@ -80,8 +92,33 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
   this.NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
  }
 
- public override Task<AuthenticationState> GetAuthenticationStateAsync()
+ public override async Task<AuthenticationState> GetAuthenticationStateAsync()
  {
+  // Cookie nur einmal auswerten (verhindert Endlosschleife über Notify(), wenn das Backend nicht erreichbar ist)
+  if (this.CurrentLoginInfo == null && !cookieChecked)
+  {
+   string? cookie = null;
+   try
+   {
+    cookie = await util.GetCookie(COOKIENAME);
+   }
+   catch (InvalidOperationException ex) when (ex.Message.Contains("JavaScript interop calls cannot be issued at this time."))
+   {
+    // Für Prerendering: Im AuthenticationStateProvider gibt es keinen direkten RendererInfo-Schalter. Daher Exception einfach ignorieren, wenn kein Cookie verfügbar ist.
+
+   }
+
+   if (cookie.IsNotNullOrEmpty())
+   {
+    cookieChecked = true;
+    // Anmeldung mit vorhandenem Token über denselben Weg wie beim normalen Login,
+    // damit auch this.Token gesetzt wird (sonst 401 beim Backend) und Fehler abgefangen werden
+    var li = new LoginInfo() { Token = cookie, ClientID = clientID };
+    util.Log("GetAuthenticationStateAsync: Login mit Cookie = " + cookie);
+    await LoginInternal(li);
+   }
+  }
+
   if (this.CurrentLoginInfo != null && !String.IsNullOrEmpty(this.CurrentLoginInfo.Token) && !String.IsNullOrEmpty(proxy.BaseUrl))
   {
    const string authType = "MiracleList WebAPI Authentication";
@@ -95,13 +132,13 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
    var cp = new ClaimsPrincipal(identity);
    var state = new AuthenticationState(cp);
    util.Log("GetAuthenticationStateAsync: " + this.CurrentLoginInfo.Username);
-   return Task.FromResult(state);
+   return state;
   }
   else
   {
    util.Log("GetAuthenticationStateAsync: no user");
    var state = new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
-   return Task.FromResult(state);
+   return state;
   }
  }
 }
