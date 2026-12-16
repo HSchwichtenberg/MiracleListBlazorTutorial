@@ -10,9 +10,9 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
 {
  private const string clientID = "TODO"; // https://miraclelistbackend.azurewebsites.net/clientid
 
- public string Token { get; set; }
+ public string? Token { get; set; }
 
- public LoginInfo CurrentLoginInfo { get; set; }
+ public LoginInfo? CurrentLoginInfo { get; set; } = null;
 
  public async Task<bool> Login(string username, string password)
  {
@@ -34,7 +34,6 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
   loginInfo.Username = "Maxi@Mustermann.de";
   loginInfo.Password = "geheim";
   return await LoginInternal(loginInfo);
-
  }
 
  private async Task<bool> LoginInternal(LoginInfo loginInfo)
@@ -104,6 +103,5 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
    var state = new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
    return Task.FromResult(state);
   }
-
  }
 }
