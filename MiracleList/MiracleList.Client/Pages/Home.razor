@@ -10,10 +10,13 @@
 <div class="row" style="margin:10px">
 
 
-	@if (this.TaskSet == null)
+	@if (!String.IsNullOrEmpty(ErrorMessage))
+	{
+		<div class="alert alert-danger" role="alert">@ErrorMessage</div>
+	}
+	else if (this.CategorySet == null)
 	{
 		<ITVisions.Blazor.Controls.ProgressColorful></ITVisions.Blazor.Controls.ProgressColorful>
-
 	}
 
 	@* Spalte 1: Kategorien *@
@@ -28,8 +31,12 @@
 			@foreach (var c in this.CategorySet)
 			{
 				<li class="list-group-item"
+								title="Task Category #@c.CategoryID"
 								style="background-color:@GetCategoryColor(c)"
-								@onclick="() => ShowTaskSet(c)">@c.Name</li>
+								@onclick="() => ShowTaskSet(c)">
+					<span style="float:right;" class="glyphicon glyphicon-remove-circle"></span>
+					@c.Name
+				</li>
 			}
 		</ol>
 
@@ -49,11 +56,13 @@
        style="background-color:@(this.Task != null && t.TaskID == Task.TaskID ? "#E0EEFA": null)"
        @onclick="()=>ShowTaskDetails(t)"> *@
 
-					<li class="list-group-item @((t.TaskID == this.Task?.TaskID) ? "MLactive" : "")"
+					<li @key="t" class="list-group-item @((t.TaskID == this.Task?.TaskID) ? "MLactive" : "")"
+									title="Task #@t.TaskID"
 									@onclick="() => ShowTaskDetails(t)">
 
+						<span style="float:right;" class="glyphicon glyphicon-remove-circle"></span>
 						<span style="float:left">
-							<input type="checkbox" class="MLcheckbox" checked="@t.Done" />
+							<input type="checkbox" name="@("done" + t.TaskID)" id="@("done" + t.TaskID)" class="MLcheckbox" checked="@t.Done" />
 						</span>
 						<b>@t.Title</b>
 						<br />
