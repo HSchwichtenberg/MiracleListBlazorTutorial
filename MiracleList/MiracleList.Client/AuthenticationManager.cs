@@ -10,9 +10,8 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
 {
  private const string clientID = "TODO"; // https://miraclelistbackend.azurewebsites.net/clientid
 
- public string? Token { get; set; }
-
  public LoginInfo? CurrentLoginInfo { get; set; } = null;
+ public string? Token => CurrentLoginInfo?.Token;
 
  public async Task<bool> Login(string username, string password)
  {
@@ -52,7 +51,6 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
    {
     // erfolgreich
     util.Log("Anmeldung ok. Token = " + CurrentLoginInfo.Token);
-    this.Token = CurrentLoginInfo.Token;
     Notify();
     return true;
    }
@@ -60,7 +58,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
    {
     // nicht erfolgreich
     util.Warn("Anmeldung nicht ok " + CurrentLoginInfo?.Message);
-    this.Token = "";
+    this.CurrentLoginInfo = null;
     Notify();
     return false;
    }
@@ -68,7 +66,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
   catch (Exception ex)
   {
    util.Warn("Anmeldung nicht möglich " + ex.Message);
-   this.Token = "";
+   this.CurrentLoginInfo = null;
    Notify();
    return false;
   }
