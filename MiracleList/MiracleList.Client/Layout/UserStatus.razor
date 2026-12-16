@@ -1,0 +1,10 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@* Anzeige des angemeldeten Benutzers mit Abmelde-Link (wird in MainLayout zweimal verwendet) *@
+<AuthorizeView>
+ <Authorized>
+  Benutzer: <b>@context.User.Identity?.Name</b> | <a href="/Logout">Logout</a>
+ </Authorized>
+ <NotAuthorized>
+  nicht angemeldet | <a href="/Login">Login</a>
+ </NotAuthorized>
+</AuthorizeView>

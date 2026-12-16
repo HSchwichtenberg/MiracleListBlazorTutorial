@@ -35,6 +35,29 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
   return await LoginInternal(loginInfo);
  }
 
+ /// <summary>
+ /// Meldet den Benutzer im Backend (/Logoff) ab, sodass GetAuthenticationStateAsync() keinen Benutzer mehr liefert
+ /// </summary>
+ public async Task Logout()
+ {
+  util.Log("Logout");
+  var token = this.Token;
+  CurrentLoginInfo = null;
+  if (!String.IsNullOrEmpty(token))
+  {
+   try
+   {
+    await proxy.LogoffAsync(token);
+   }
+   catch (Exception ex)
+   {
+    // Abmeldung lokal trotzdem durchführen, auch wenn das Backend nicht erreichbar ist
+    util.Warn("Abmeldung im Backend nicht möglich: " + ex.Message);
+   }
+  }
+  Notify();
+ }
+
  private async Task<bool> LoginInternal(LoginInfo loginInfo)
  {
   if (loginInfo.ClientID == "TODO")
