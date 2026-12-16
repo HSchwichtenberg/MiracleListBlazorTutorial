@@ -40,7 +40,6 @@
  </span>
 </div>
 
-
 @code
 {
 	[CascadingParameter] Task<AuthenticationState> authenticationStateTask { get; set; }
@@ -57,8 +56,6 @@
 		var linie = new string('=', renderMode.Length);
 		System.Diagnostics.Debug.WriteLine($"{linie}\n{renderMode}\n{linie}");
 	}
-
-
 
  public void ShowAbout()
  {
