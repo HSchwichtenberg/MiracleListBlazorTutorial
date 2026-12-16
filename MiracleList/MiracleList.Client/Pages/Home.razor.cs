@@ -128,7 +128,7 @@ public partial class Home : IAsyncDisposable
  /// <summary>
  /// Ereignis aus TaskEdit: Bearbeitung beendet (true = gespeichert, false = Cancel)
  /// </summary>
- public async Task TaskHasChanged(bool saved)
+ public async Task OnTaskChanged(bool saved)
  {
   // Rendering unterdrücken, damit bei Cancel nicht kurz der geänderte Wert erscheint
   this.UIShouldRender = false;
