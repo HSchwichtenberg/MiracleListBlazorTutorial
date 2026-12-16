@@ -37,4 +37,3 @@ public class MLAuthSchemeHandler : AuthenticationHandler<MLAuthSchemeOptions>
 public class MLAuthSchemeOptions : AuthenticationSchemeOptions
 {
 }
-
