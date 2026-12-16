@@ -8,7 +8,7 @@ namespace MiracleList.Client;
 // Primärkonstruktorparameter werden per DI befüllt!!!
 public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : AuthenticationStateProvider
 {
- private const string clientID = "TODO"; // https://miraclelistbackend.azurewebsites.net/clientid
+ private const string IHRE_CLIENT_ID = "TODO"; // https://miraclelistbackend.azurewebsites.net/clientid
 
  public LoginInfo? CurrentLoginInfo { get; set; } = null;
  public string? Token => CurrentLoginInfo?.Token;
@@ -16,7 +16,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
  public async Task<bool> Login(string username, string password)
  {
   var loginInfo = new LoginInfo();
-  loginInfo.ClientID = clientID;
+  loginInfo.ClientID = IHRE_CLIENT_ID;
   loginInfo.Username = username;
   loginInfo.Password = password;
   return await LoginInternal(loginInfo);
@@ -29,7 +29,7 @@ public class AuthenticationManager(MiracleListProxy proxy, BlazorUtil util) : Au
  public async Task<bool> Login()
  {
   var loginInfo = new LoginInfo();
-  loginInfo.ClientID = clientID;
+  loginInfo.ClientID = IHRE_CLIENT_ID;
   loginInfo.Username = "Maxi@Mustermann.de";
   loginInfo.Password = "geheim";
   return await LoginInternal(loginInfo);
