@@ -81,7 +81,8 @@ public partial class Home : IAsyncDisposable
   catch (Exception ex)
   {
    ErrorMessage = $"{action} nicht möglich: {ex.Message}";
-   Util.Warn(ErrorMessage);
+   await Util.Error(ErrorMessage);
+   await Util.Alert(ErrorMessage);
    return false;
   }
  }
