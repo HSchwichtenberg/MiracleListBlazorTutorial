@@ -15,6 +15,7 @@ public partial class TaskEdit(AuthenticationStateProvider am, MiracleListProxy p
  /// Zu bearbeitende Aufgabe
  /// </summary>
  [Parameter]
+ [EditorRequired]
  public BO.Task? Task { get; set; }
 
  /// <summary>
